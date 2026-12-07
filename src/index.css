@@ -34,6 +34,13 @@ body{
   background-size: 100px 100px;
   animation: grid-drift 8s linear infinite;
   pointer-events: none;
+  transform: perspective(1200px)
+    rotateX(var(--background-tilt-x, 0deg))
+    rotateY(var(--background-tilt-y, 0deg))
+    scale(1.08);
+  transform-origin: center;
+  transition: transform 180ms ease-out;
+  will-change: transform;
 }
 
 @keyframes grid-drift {

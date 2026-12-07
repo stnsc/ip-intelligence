@@ -219,7 +219,26 @@ function IpLookup() {
   return (
     <>
       <section className="foreground-element" aria-label="IP lookup">
-          <button type="button" className={`box ip-display ${ipIsValid ? '' : 'invalid'}`} onClick={() => setModalOpen(true)} disabled={loading} aria-label="Enter an IP address">
+          <button
+            type="button"
+            className={`box ip-display ${ipIsValid ? '' : 'invalid'}`}
+            onClick={() => setModalOpen(true)}
+            onPointerMove={event => {
+              if (event.pointerType !== 'mouse') return
+
+              const bounds = event.currentTarget.getBoundingClientRect()
+              const horizontalPosition = (event.clientX - bounds.left) / bounds.width - 0.5
+              const verticalPosition = (event.clientY - bounds.top) / bounds.height - 0.5
+              event.currentTarget.style.setProperty('--ip-tilt-x', `${verticalPosition * -6}deg`)
+              event.currentTarget.style.setProperty('--ip-tilt-y', `${horizontalPosition * 6}deg`)
+            }}
+            onPointerLeave={event => {
+              event.currentTarget.style.removeProperty('--ip-tilt-x')
+              event.currentTarget.style.removeProperty('--ip-tilt-y')
+            }}
+            disabled={loading}
+            aria-label="Enter an IP address"
+          >
             <span id="ip-address-text">{ipData.isVpn ? 'VPN Exit IP:' : 'IP Address:'}</span>
             <span id="ip-address-value" className="font-xanh-mono">{formatIpForDisplay(ipAddress)}</span>
           </button>
@@ -246,6 +265,19 @@ function IpLookup() {
                     tabIndex={activeInfoTab === tab.id ? 0 : -1}
                     className={`info-tab ${activeInfoTab === tab.id ? 'active' : ''}`}
                     onClick={() => setActiveInfoTab(tab.id)}
+                    onPointerMove={event => {
+                      if (event.pointerType !== 'mouse') return
+
+                      const bounds = event.currentTarget.getBoundingClientRect()
+                      const horizontalPosition = (event.clientX - bounds.left) / bounds.width - 0.5
+                      const verticalPosition = (event.clientY - bounds.top) / bounds.height - 0.5
+                      event.currentTarget.style.setProperty('--tab-tilt-x', `${verticalPosition * -18}deg`)
+                      event.currentTarget.style.setProperty('--tab-tilt-y', `${horizontalPosition * 18}deg`)
+                    }}
+                    onPointerLeave={event => {
+                      event.currentTarget.style.removeProperty('--tab-tilt-x')
+                      event.currentTarget.style.removeProperty('--tab-tilt-y')
+                    }}
                     onKeyDown={event => {
                       const currentIndex = infoTabs.findIndex(item => item.id === tab.id)
                       let nextIndex = currentIndex

@@ -42,7 +42,18 @@
     align-items: center;
     text-align: center;
     font-size: 3rem;
-    transition: border-color 0.3s ease, filter 0.3s ease;
+    transition: border-color 0.3s ease, filter 0.3s ease, transform 100ms ease-out;
+    transform: perspective(600px)
+      rotateX(var(--ip-tilt-x, 0deg))
+      rotateY(var(--ip-tilt-y, 0deg));
+}
+
+.ip-display:hover:not(:disabled) {
+  transform: perspective(600px)
+    rotateX(var(--ip-tilt-x, 0deg))
+    rotateY(var(--ip-tilt-y, 0deg))
+    translateZ(8px)
+    scale(1.03);
 }
 
 .ip-display p {
@@ -177,11 +188,19 @@
   font-family: "Xanh Mono", monospace;
   font-size: 0.95rem;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  transform: perspective(350px)
+    rotateX(var(--tab-tilt-x, 0deg))
+    rotateY(var(--tab-tilt-y, 0deg));
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, transform 100ms ease-out;
 }
 
 .info-tab:hover {
   color: #fff;
+  transform: perspective(350px)
+    rotateX(var(--tab-tilt-x, 0deg))
+    rotateY(var(--tab-tilt-y, 0deg))
+    translateZ(8px)
+    scale(1.03);
 }
 
 .info-tab.active {
