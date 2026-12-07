@@ -70,6 +70,14 @@ const initialIpData: IpData = {
 }
 
 function IpLookup() {
+  const infoTabs = [
+    { id: 'summary', label: 'Summary' },
+    { id: 'network-location', label: 'Network & Location' },
+    { id: 'location-map', label: 'Location Map' },
+    { id: 'vpn-risk', label: 'VPN & Risk' },
+    { id: 'signals-request', label: 'Signals & Request' }
+  ] as const
+  const [activeInfoTab, setActiveInfoTab] = useState<(typeof infoTabs)[number]['id']>('summary')
   const [ipAddress, setIpAddress] = useState(initialIpData.ip)
   const [modalOpen, setModalOpen] = useState(false)
   const [ipData, setIpData] = useState<IpData>(initialIpData)
@@ -156,6 +164,58 @@ function IpLookup() {
   const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${lonMin}%2C${latMin}%2C${lonMax}%2C${latMax}&layer=mapnik&marker=${ipData.lat}%2C${ipData.lon}`
   const detailedMapUrl = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(String(ipData.lat))}&mlon=${encodeURIComponent(String(ipData.lon))}#map=12/${encodeURIComponent(String(ipData.lat))}/${encodeURIComponent(String(ipData.lon))}`
 
+  const renderLocationMap = () => (
+    <>
+      {hasCoordinates ? (
+        <>
+          {showMapFallback ? (
+            <div
+              className="coordinate-map"
+              role="img"
+              aria-label={`${ipData.isVpn ? 'VPN exit' : 'IP'} location at latitude ${ipData.lat}, longitude ${ipData.lon}`}
+            >
+              <img className="world-map" src={worldMap} alt="" />
+              <span
+                className="map-marker"
+                style={{ left: `${mapMarkerX}%`, top: `${mapMarkerY}%` }}
+                aria-hidden="true"
+              />
+              <span className="map-coordinate-label">{ipData.lat.toFixed(4)}, {ipData.lon.toFixed(4)}</span>
+            </div>
+          ) : (
+            <iframe
+              key={mapSrc}
+              title={ipData.isVpn ? 'VPN exit IP location map' : 'IP location map'}
+              className="map-embed"
+              src={mapSrc}
+              loading="lazy"
+              onError={() => setShowMapFallback(true)}
+            />
+          )}
+          <div className="map-actions">
+            <button
+              type="button"
+              className="map-toggle"
+              onClick={() => setShowMapFallback(current => !current)}
+            >
+              {showMapFallback ? 'Try interactive map' : 'Use lightweight map'}
+            </button>
+            <a className="detailed-map-link" href={detailedMapUrl} target="_blank" rel="noopener noreferrer">
+              Open detailed map <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          {ipData.isVpn && (
+            <p className="location-note">
+              This is the approximate location of the VPN exit server, not the user’s original location.
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="map-placeholder">Enter an IP address to see its location on the map.</p>
+      )}
+    </>
+  )
+
   return (
     <>
       <section className="foreground-element" aria-label="IP lookup">
@@ -173,110 +233,133 @@ function IpLookup() {
           </div>
 
           <div className="info-boxes-container">
-            <div className="box info-box network-location-box">
-              <h2 className="info-box-title">Network & Location</h2>
-              <div className="info-sections">
-                <div className="info-section">
-                  <div className="info-row"><span>ASN</span><span>{ipData.asn}</span></div>
-                  <div className="info-row"><span>Organization</span><span>{ipData.org}</span></div>
-                  <div className="info-row"><span>ISP</span><span>{ipData.isp}</span></div>
-                  <div className="info-row"><span>Reverse DNS</span><span>{reverseDns || 'No PTR record'}</span></div>
-                  <div className="info-row"><span>Country</span><span>{ipData.country}</span></div>
-                  <div className="info-row"><span>Country Code</span><span>{ipData.countryCode}</span></div>
-                  <div className="info-row"><span>City</span><span>{ipData.city}</span></div>
-                  <div className="info-row"><span>Coordinates</span><span>{`${ipData.lat}, ${ipData.lon}`}</span></div>
-                  <div className="info-row"><span>Type</span><span>{ipData.type}</span></div>
-                </div>
+            <div className="info-tabs-box">
+              <div className="info-tabs" role="tablist" aria-label="IP information">
+                {infoTabs.map(tab => (
+                  <button
+                    key={tab.id}
+                    id={`info-tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeInfoTab === tab.id}
+                    aria-controls="info-panel"
+                    tabIndex={activeInfoTab === tab.id ? 0 : -1}
+                    className={`info-tab ${activeInfoTab === tab.id ? 'active' : ''}`}
+                    onClick={() => setActiveInfoTab(tab.id)}
+                    onKeyDown={event => {
+                      const currentIndex = infoTabs.findIndex(item => item.id === tab.id)
+                      let nextIndex = currentIndex
+                      if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % infoTabs.length
+                      else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + infoTabs.length) % infoTabs.length
+                      else if (event.key === 'Home') nextIndex = 0
+                      else if (event.key === 'End') nextIndex = infoTabs.length - 1
+                      else return
+
+                      event.preventDefault()
+                      const nextTab = infoTabs[nextIndex]
+                      setActiveInfoTab(nextTab.id)
+                      document.getElementById(`info-tab-${nextTab.id}`)?.focus()
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
-            </div>
 
-            <div className="box info-box map-box">
-              <h2 className="info-box-title">{ipData.isVpn ? 'VPN Exit Location' : 'Location Map'}</h2>
-              {hasCoordinates ? (
-                <>
-                  {showMapFallback ? (
-                    <div
-                      className="coordinate-map"
-                      role="img"
-                      aria-label={`${ipData.isVpn ? 'VPN exit' : 'IP'} location at latitude ${ipData.lat}, longitude ${ipData.lon}`}
-                    >
-                      <img className="world-map" src={worldMap} alt="" />
-                      <span
-                        className="map-marker"
-                        style={{ left: `${mapMarkerX}%`, top: `${mapMarkerY}%` }}
-                        aria-hidden="true"
-                      />
-                      <span className="map-coordinate-label">{ipData.lat.toFixed(4)}, {ipData.lon.toFixed(4)}</span>
-                    </div>
-                  ) : (
-                    <iframe
-                      key={mapSrc}
-                      title={ipData.isVpn ? 'VPN exit IP location map' : 'IP location map'}
-                      className="map-embed"
-                      src={mapSrc}
-                      loading="lazy"
-                      onError={() => setShowMapFallback(true)}
-                    />
-                  )}
-                  <div className="map-actions">
-                    <button
-                      type="button"
-                      className="map-toggle"
-                      onClick={() => setShowMapFallback(current => !current)}
-                    >
-                      {showMapFallback ? 'Try interactive map' : 'Use lightweight map'}
-                    </button>
-                    <a className="detailed-map-link" href={detailedMapUrl} target="_blank" rel="noopener noreferrer">
-                      Open detailed map <span aria-hidden="true">↗</span>
-                    </a>
-                  </div>
-                  {ipData.isVpn && (
-                    <p className="location-note">
-                      This is the approximate location of the VPN exit server, not the user’s original location.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="map-placeholder">Enter an IP address to see its location on the map.</p>
-              )}
-            </div>
-
-            <div className="box info-box risk-box">
-              <h2 className="info-box-title">VPN & Risk</h2>
-              <div className="info-sections">
-                <div className="info-section">
-                  <div className="info-row"><span>Verdict</span><span>{ipData.verdict || 'N/A'}</span></div>
-                  <div className="info-row"><span>Score</span><span>{Math.round(ipData.score * 100)}%</span></div>
-                  <div className="info-row"><span>Confidence</span><span>{Math.round(ipData.confidence * 100)}%</span></div>
-                  <div className="info-row"><span>VPN</span><span>{formatValue(ipData.isVpn)}</span></div>
-                  <div className="info-row"><span>Proxy</span><span>{formatValue(ipData.isProxy)}</span></div>
-                  <div className="info-row"><span>VPN Provider</span><span>{formatValue(ipData.vpnProvider)}</span></div>
-                  {ipData.isVpn && <div className="info-row"><span>Exit IP</span><span>{formatIpForDisplay(ipData.ip)}</span></div>}
-                </div>
-              </div>
-            </div>
-
-            <div className="box info-box signals-box">
-              <h2 className="info-box-title">Signals & Request</h2>
-              <div className="info-sections">
-                <div className="info-section">
-                  <div className="info-row"><span>Request ID</span><span>{ipData.requestId}</span></div>
-                  <div className="info-row"><span>Matched Signals</span><span>{matchedSignals} / {totalSignals}</span></div>
-                  {ipData.signals.map((signal, index) => (
-                    <div className={`signal-item ${signal.matched ? 'matched' : 'not-matched'}`} key={`${signal.type}-${index}`}>
-                      <div className="signal-header">
-                        <span className="signal-name">{formatSignalName(signal.type)}</span>
-                        <span className="signal-status">{signal.matched ? 'Matched' : 'Not matched'}</span>
+              <div className="box info-box info-tab-content">
+                <section
+                  id="info-panel"
+                  className="info-tab-panel"
+                  role="tabpanel"
+                  aria-labelledby={`info-tab-${activeInfoTab}`}
+                  tabIndex={0}
+                >
+                {activeInfoTab === 'summary' && (
+                  <>
+                    <div className="info-sections summary-content">
+                      <div className="info-section">
+                        <div className="info-row"><span>ISP</span><span>{ipData.isp}</span></div>
+                        <div className="summary-country-line">
+                          <div className="info-row"><span>Country</span><span>{ipData.country}</span></div>
+                          <div className="info-row"><span>Country Code</span><span>{ipData.countryCode}</span></div>
+                        </div>
+                        <div className="info-row"><span>City</span><span>{ipData.city}</span></div>
+                        <div className="info-row"><span>Type</span><span>{ipData.type}</span></div>
+                        <div className="info-row"><span>VPN Verdict</span><span>{ipData.verdict || 'N/A'}</span></div>
                       </div>
-                      <p className="signal-detail">
-                        {signal.detail || (signal.matched
-                          ? 'This signal contributed to the risk assessment.'
-                          : 'This signal did not contribute to the risk assessment.')}
-                      </p>
-                      <span className="signal-weight">Weight: {signal.weight}</span>
+                      <div className="summary-map">
+                        <h3 className="info-subtitle">{ipData.isVpn ? 'VPN Exit Location' : 'Location Map'}</h3>
+                        {renderLocationMap()}
+                      </div>
                     </div>
-                  ))}
-                </div>
+                  </>
+                )}
+
+                {activeInfoTab === 'network-location' && (
+                  <>
+                    <div className="info-sections">
+                      <div className="info-section">
+                        <div className="info-row"><span>ASN</span><span>{ipData.asn}</span></div>
+                        <div className="info-row"><span>Organization</span><span>{ipData.org}</span></div>
+                        <div className="info-row"><span>ISP</span><span>{ipData.isp}</span></div>
+                        <div className="info-row"><span>Reverse DNS</span><span>{reverseDns || 'No PTR record'}</span></div>
+                        <div className="info-row"><span>Country</span><span>{ipData.country}</span></div>
+                        <div className="info-row"><span>Country Code</span><span>{ipData.countryCode}</span></div>
+                        <div className="info-row"><span>City</span><span>{ipData.city}</span></div>
+                        <div className="info-row"><span>Coordinates</span><span>{`${ipData.lat}, ${ipData.lon}`}</span></div>
+                        <div className="info-row"><span>Type</span><span>{ipData.type}</span></div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {activeInfoTab === 'location-map' && (
+                  <>
+                    {renderLocationMap()}
+                  </>
+                )}
+
+                {activeInfoTab === 'vpn-risk' && (
+                  <>
+                    <div className="info-sections">
+                      <div className="info-section">
+                        <div className="info-row"><span>Verdict</span><span>{ipData.verdict || 'N/A'}</span></div>
+                        <div className="info-row"><span>Score</span><span>{Math.round(ipData.score * 100)}%</span></div>
+                        <div className="info-row"><span>Confidence</span><span>{Math.round(ipData.confidence * 100)}%</span></div>
+                        <div className="info-row"><span>VPN</span><span>{formatValue(ipData.isVpn)}</span></div>
+                        <div className="info-row"><span>Proxy</span><span>{formatValue(ipData.isProxy)}</span></div>
+                        <div className="info-row"><span>VPN Provider</span><span>{formatValue(ipData.vpnProvider)}</span></div>
+                        {ipData.isVpn && <div className="info-row"><span>Exit IP</span><span>{formatIpForDisplay(ipData.ip)}</span></div>}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {activeInfoTab === 'signals-request' && (
+                  <>
+                    <div className="info-sections">
+                      <div className="info-section">
+                        <div className="info-row"><span>Request ID</span><span>{ipData.requestId}</span></div>
+                        <div className="info-row"><span>Matched Signals</span><span>{matchedSignals} / {totalSignals}</span></div>
+                        {ipData.signals.map((signal, index) => (
+                          <div className={`signal-item ${signal.matched ? 'matched' : 'not-matched'}`} key={`${signal.type}-${index}`}>
+                            <div className="signal-header">
+                              <span className="signal-name">{formatSignalName(signal.type)}</span>
+                              <span className="signal-status">{signal.matched ? 'Matched' : 'Not matched'}</span>
+                            </div>
+                            <p className="signal-detail">
+                              {signal.detail || (signal.matched
+                                ? 'This signal contributed to the risk assessment.'
+                                : 'This signal did not contribute to the risk assessment.')}
+                            </p>
+                            <span className="signal-weight">Weight: {signal.weight}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+                </section>
               </div>
             </div>
           </div>

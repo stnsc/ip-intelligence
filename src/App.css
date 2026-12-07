@@ -141,23 +141,93 @@
 }
 
 .info-boxes-container {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2rem;
+  display: block;
   width: 90%;
-  max-width: 1400px;
+  max-width: 1000px;
   margin: 2rem;
-}
-
-@media (min-width: 700px) {
-  .info-boxes-container {
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  }
 }
 
 .info-box {
   min-width: 0;
   padding: 1rem 1.5rem;
+}
+
+.info-tabs-box {
+  padding-top: 0.5rem;
+}
+
+.info-tab-content {
+  margin-top: 0.75rem;
+}
+
+.info-tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.info-tab {
+  flex: 0 0 auto;
+  padding: 0.65rem 1rem;
+  font-weight: 400;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  font-family: "Xanh Mono", monospace;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.info-tab:hover {
+  color: #fff;
+}
+
+.info-tab.active {
+  color: #fff;
+  font-weight: 800;
+  border-color: rgba(255, 255, 255, 0.3);
+  background-color: #0e0e0e;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.2));
+}
+
+.info-tab-panel {
+  padding-top: 0;
+}
+
+.info-tab-panel:focus {
+  outline: none;
+}
+
+.summary-content {
+  gap: 1.25rem;
+}
+
+.summary-country-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.summary-country-line .info-row {
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.summary-country-line .info-row span:last-child {
+  text-align: left;
+}
+
+.summary-map {
+  margin-top: 0.25rem;
+}
+
+.info-subtitle {
+  margin: 0 0 0.75rem;
+  font-family: "Xanh Mono", monospace;
+  font-size: 1.1rem;
+  font-weight: 400;
 }
 
 .info-box-title {
@@ -238,6 +308,10 @@
   width: 100%;
   height: 300px;
   overflow: hidden;
+}
+
+.summary-map .map-embed {
+  height: 260px;
 }
 
 .map-embed {
@@ -634,6 +708,30 @@
 @media (max-width: 600px) {
   .tool-grid {
     grid-template-columns: 1fr;
+  }
+
+  .info-boxes-container {
+    width: calc(100% - 2rem);
+    margin: 1rem;
+  }
+
+  .info-box {
+    padding: 1rem;
+  }
+
+  .info-tab {
+    padding-inline: 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .summary-country-line {
+    gap: 0.75rem;
+  }
+
+  .summary-country-line .info-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
   }
 }
 
